@@ -1,0 +1,20 @@
+[project]
+name = "gnomebackground"
+version = "0.1.0"
+description = "Keep a GNOME wallpaper slideshow in sync with a directory"
+readme = "README.md"
+requires-python = ">=3.14"
+license = "GPL-3.0-or-later"
+dependencies = ["watchdog>=6.0.0"]
+
+[project.scripts]
+gnomebackground = "gnomebackground.main:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.2",
+]

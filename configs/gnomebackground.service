@@ -1,0 +1,15 @@
+[Unit]
+Description=GNOME background slideshow directory watcher
+PartOf=graphical-session.target
+After=graphical-session-pre.target
+
+[Service]
+Type=simple
+Environment=PYTHONUNBUFFERED=1
+WorkingDirectory=@WORKDIR@
+ExecStart=@UV@ run --locked --no-sync gnomebackground
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

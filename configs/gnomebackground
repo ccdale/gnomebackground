@@ -1,0 +1,4 @@
+[slideshow]
+directory = ~/Pictures/gnomebackground
+hold_seconds = 60
+transition_seconds = 0
