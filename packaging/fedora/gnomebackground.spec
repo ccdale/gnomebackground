@@ -4,6 +4,7 @@ Release:        1%{?dist}
 Summary:        Keep a GNOME wallpaper slideshow in sync with a directory
 License:        GPL-3.0-or-later
 URL:            https://github.com/ccdale/gnomebackground
+# Generated from the three immutable upstream commits; see the packaging README.
 Source0:        gnomebackground-suite-%{version}.tar.gz
 BuildArch:      noarch
 
@@ -120,5 +121,5 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
 %files suite
 
 %changelog
-* Sun Dec 13 2026 gnomebackground contributors <noreply@github.com> - 0.1.0-1
+* Sun Dec 13 2026 ccdale <chris.charles.allison+git@gmail.com> - 0.1.0-1
 - Initial local packaging of the wallpaper suite.

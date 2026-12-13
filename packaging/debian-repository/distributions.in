@@ -1,0 +1,7 @@
+Origin: ccdale
+Label: gnomebackground
+Codename: trixie
+Architectures: amd64 arm64 source
+Components: main
+Description: GNOME background slideshow suite for Debian 13
+SignWith: @SIGNING_KEY_FINGERPRINT@

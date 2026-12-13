@@ -53,8 +53,7 @@ The [Debian packaging](packaging/debian/) and
 [Fedora spec](packaging/fedora/gnomebackground.spec) build separate watcher,
 picker and aspect packages and a `gnomebackground-suite` metapackage. These
 are local packaging prototypes, not published distribution packages. The
-Debian maintainer address and RPM changelog identity are placeholders and must
-be replaced before publication.
+packages have not yet been published or signed.
 
 Both builds need a combined source archive. Check out the picker and aspect
 repositories alongside this checkout (or pass `--picker` and `--aspect` to
@@ -96,6 +95,81 @@ After installing, `packaging/tests/test-installed.sh EXTRACTED-SUITE-SOURCE`
 also tests the installed modules, user unit and desktop entries. Run it as an
 ordinary user with pytest, Xvfb, xauth, D-Bus and desktop-file-utils installed.
 These checks do not replace testing in a real GNOME session.
+
+#### Publication preparation
+
+For publication, generate the combined source archive from three **full Git
+commit IDs**, rather than from working trees. The archive is deterministic
+for the same inputs and toolchain and contains a `REVISIONS` file recording
+its inputs. Push the chosen commits before publishing, and use matching project
+versions:
+
+```sh
+python3 packaging/snapshot.py gnomebackground-suite-0.1.0.tar.gz \
+  --watcher-revision "$(git rev-parse HEAD)" \
+  --picker-revision "$(git -C ../gnomebackground-picker rev-parse HEAD)" \
+  --aspect-revision "$(git -C ../gnome-background-aspect rev-parse HEAD)"
+sha256sum gnomebackground-suite-0.1.0.tar.gz
+```
+
+For Debian, use this archive as
+`gnomebackground-suite_0.1.0.orig.tar.gz` in the build instructions above.
+For Fedora, use it as `~/rpmbuild/SOURCES/gnomebackground-suite-0.1.0.tar.gz`.
+Keep the archive and its checksum with the release. A Fedora COPR project can
+build the source RPM produced by `rpmbuild -ba` with `copr-cli build
+OWNER/PROJECT PATH-TO-SOURCE-RPM`; configuring a COPR account and submitting
+it are separate steps.
+
+The [Debian repository configuration template](packaging/debian-repository/distributions.in)
+is for a `reprepro` repository targeting Debian 13. Copy it to
+`conf/distributions` in a new repository, replace the signing-key placeholder
+with your own GPG key fingerprint, and configure hosting and client key
+distribution before publishing. The unsigned local builds above are not an
+authenticated package repository.
+
+```sh
+mkdir -p REPOSITORY/conf
+cp packaging/debian-repository/distributions.in REPOSITORY/conf/distributions
+# Edit REPOSITORY/conf/distributions to set the signing key fingerprint.
+reprepro -b REPOSITORY includedeb trixie PATH-TO-PACKAGES/*.deb
+reprepro -b REPOSITORY includedsc trixie PATH-TO-PACKAGES/*.dsc
+reprepro -b REPOSITORY check trixie
+```
+
+The Arch `.SRCINFO` describes the existing pinned, published commits; update
+the pins and checksums to the intended pushed release commits and regenerate
+`.SRCINFO` before an AUR submission.
+
+#### GNOME session testing
+
+`packaging/tests/gnome-vm/run.py` boots a fresh QEMU/KVM overlay of a verified
+Debian 13 or Fedora 44 cloud image, installs the four built packages and GNOME,
+and runs tests in an automatic-login GNOME session. It checks the user service,
+real GSettings changes and restoration, slideshow updates, and application
+launches. It does not assess visual smoothness or image rendering.
+
+The VM downloads distribution packages, needs network access and substantial
+disk space, and uses an intentionally passwordless test account. It is
+disposable; do not use it as a general-purpose machine. QEMU user networking
+has no host-forwarded ports. The original image is never modified.
+
+Install QEMU/KVM and `genisoimage`. Download an x86-64 cloud image from
+[Debian](https://cloud.debian.org/images/cloud/trixie/latest/) (the `generic`,
+not `genericcloud`, image, which lacks the needed graphics driver) or
+[Fedora](https://fedoraproject.org/cloud/download), and verify its published
+signed checksum separately. The runner's SHA-256 check detects a mismatched
+input but does not authenticate the checksum. Each VM uses 4 GiB of RAM and
+a 24 GiB virtual disk. From the checkout, run:
+
+```sh
+python3 packaging/tests/gnome-vm/run.py debian IMAGE.qcow2 PACKAGE_DIRECTORY NEW_WORK_DIRECTORY --sha256 IMAGE_SHA256
+python3 packaging/tests/gnome-vm/run.py fedora IMAGE.qcow2 PACKAGE_DIRECTORY NEW_WORK_DIRECTORY --sha256 IMAGE_SHA256
+```
+
+Run each command with its own image, package directory and new work directory.
+The directory retains the overlay, seed ISO, serial log and result for
+inspection. Delete it when finished; the runner never changes existing VMs or
+the host user service.
 
 ### Using distribution packages
 

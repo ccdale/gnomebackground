@@ -1,3 +1,4 @@
+# Maintainer: ccdale <chris.charles.allison+git@gmail.com>
 pkgbase=gnomebackground-suite
 pkgname=(gnomebackground gnomebackground-picker gnomebackground-aspect gnomebackground-suite)
 pkgver=0.1.0

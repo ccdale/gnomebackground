@@ -50,3 +50,70 @@ def test_snapshot_rejects_mismatched_versions(
     )
     with pytest.raises(ValueError, match="same version"):
         snapshot.create_snapshot(tmp_path / "source.tar.gz", repositories)
+
+
+def test_release_snapshot_uses_only_committed_sources_and_is_reproducible(
+    tmp_path: Path, repositories: dict[str, Path]
+) -> None:
+    revisions = {}
+    for name, root in repositories.items():
+        subprocess.run(["git", "-C", str(root), "add", "."], check=True)
+        subprocess.run(
+            [
+                "git",
+                "-C",
+                str(root),
+                "-c",
+                "user.name=Test",
+                "-c",
+                "user.email=test@example.com",
+                "commit",
+                "-qm",
+                "Initial",
+            ],
+            check=True,
+        )
+        revisions[name] = subprocess.check_output(
+            ["git", "-C", str(root), "rev-parse", "HEAD"], text=True
+        ).strip()
+        (root / "src" / f"{name}.py").write_text("uncommitted change\n")
+        (root / "src" / "new.py").write_text("untracked\n")
+
+    first, second = tmp_path / "one.tar.gz", tmp_path / "two.tar.gz"
+    snapshot.create_release_snapshot(first, repositories, revisions)
+    snapshot.create_release_snapshot(second, repositories, revisions)
+    assert first.read_bytes() == second.read_bytes()
+    with tarfile.open(first) as archive:
+        contents = archive.extractfile(
+            "gnomebackground-suite-0.1.0/watcher/src/watcher.py"
+        )
+        assert contents is not None and contents.read() == b"value = 1\n"
+        assert (
+            "gnomebackground-suite-0.1.0/watcher/src/new.py" not in archive.getnames()
+        )
+        metadata = archive.extractfile("gnomebackground-suite-0.1.0/REVISIONS")
+        assert metadata is not None and revisions["watcher"].encode() in metadata.read()
+
+
+def test_release_snapshot_requires_full_commit_ids(
+    tmp_path: Path, repositories: dict[str, Path]
+) -> None:
+    with pytest.raises(ValueError, match="full lowercase commit ID"):
+        snapshot.create_release_snapshot(
+            tmp_path / "source.tar.gz",
+            repositories,
+            dict.fromkeys(repositories, "main"),
+        )
+
+
+def test_snapshot_cli_requires_all_release_revisions(tmp_path: Path) -> None:
+    output = tmp_path / "source.tar.gz"
+    result = subprocess.run(
+        ["python3", str(SCRIPT), str(output), "--watcher-revision", ""],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode != 0
+    assert "all three --*-revision arguments are required" in result.stderr
+    assert not output.exists()
