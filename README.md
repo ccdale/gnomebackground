@@ -7,7 +7,7 @@ removed or renamed. Pictures are shown in sorted path order.
 ## Requirements
 
 - Linux with GNOME, GSettings and a systemd user manager
-- Python 3.14
+- Python 3.13 or newer
 - [uv](https://docs.astral.sh/uv/) for checkout installation and development
 - A local filesystem with inotify support
 
@@ -34,7 +34,8 @@ systemctl --user status gnomebackground.service
 The [Arch PKGBUILD](packaging/arch/PKGBUILD) builds separate watcher, picker,
 and aspect packages plus a `gnomebackground-suite` metapackage. It currently
 uses pinned commits from the three repositories, since there are no release
-tags yet. From this checkout, with `base-devel` installed:
+tags yet. These pinned snapshots still require Python 3.14. From this checkout,
+with `base-devel` installed:
 
 ```sh
 cd packaging/arch
@@ -42,8 +43,64 @@ makepkg -s
 sudo pacman -U gnomebackground{,-picker,-aspect,-suite}-0.1.0-1-any.pkg.tar.zst
 ```
 
-The package installs a systemd user unit and desktop entries but does not
-enable the service or change any user's configuration.
+The package has not yet been published to the AUR. When updating the pinned
+commits or package metadata, update the checksums and regenerate the AUR
+metadata with `makepkg --printsrcinfo > .SRCINFO` in `packaging/arch`.
+
+### Debian 13 and Fedora 44
+
+The [Debian packaging](packaging/debian/) and
+[Fedora spec](packaging/fedora/gnomebackground.spec) build separate watcher,
+picker and aspect packages and a `gnomebackground-suite` metapackage. These
+are local packaging prototypes, not published distribution packages. The
+Debian maintainer address and RPM changelog identity are placeholders and must
+be replaced before publication.
+
+Both builds need a combined source archive. Check out the picker and aspect
+repositories alongside this checkout (or pass `--picker` and `--aspect` to
+the snapshot script). All three project versions must match. The snapshot
+contains tracked and non-ignored untracked source files from the **working
+trees**, including uncommitted changes; it is not a pinned release archive.
+The following examples use version 0.1.0; update the version in the paths and
+packaging metadata together for later releases. Use fresh output directories:
+the snapshot script refuses to overwrite an existing archive.
+
+On Debian 13, with the three repositories checked out:
+
+```sh
+sudo apt install build-essential devscripts equivs
+mkdir -p ../gnomebackground-deb-build
+python3 packaging/snapshot.py ../gnomebackground-deb-build/gnomebackground-suite_0.1.0.orig.tar.gz
+tar -xzf ../gnomebackground-deb-build/gnomebackground-suite_0.1.0.orig.tar.gz -C ../gnomebackground-deb-build
+cp -a packaging/debian ../gnomebackground-deb-build/gnomebackground-suite-0.1.0/debian
+cd ../gnomebackground-deb-build
+sudo mk-build-deps -i -r -t 'apt-get -y --no-install-recommends' gnomebackground-suite-0.1.0/debian/control
+cd gnomebackground-suite-0.1.0
+dpkg-buildpackage -us -uc
+sudo apt install ../gnomebackground{,-picker,-aspect,-suite}_0.1.0-1_all.deb
+```
+
+On Fedora 44:
+
+```sh
+sudo dnf install rpm-build dnf5-plugins
+sudo dnf builddep packaging/fedora/gnomebackground.spec
+mkdir -p ~/rpmbuild/SOURCES
+python3 packaging/snapshot.py ~/rpmbuild/SOURCES/gnomebackground-suite-0.1.0.tar.gz
+rpmbuild -ba packaging/fedora/gnomebackground.spec
+sudo dnf install ~/rpmbuild/RPMS/noarch/gnomebackground{,-picker,-aspect,-suite}-0.1.0-1.*.noarch.rpm
+```
+
+Builds run the application tests under Xvfb and validate desktop entries.
+After installing, `packaging/tests/test-installed.sh EXTRACTED-SUITE-SOURCE`
+also tests the installed modules, user unit and desktop entries. Run it as an
+ordinary user with pytest, Xvfb, xauth, D-Bus and desktop-file-utils installed.
+These checks do not replace testing in a real GNOME session.
+
+### Using distribution packages
+
+The packages install a systemd user unit and desktop entries but do not
+enable or start the service or change any user's configuration.
 
 If you previously used the checkout installers, your user-local service and
 desktop entries take precedence over the packaged files. Stop and disable the
@@ -60,10 +117,6 @@ cp -n /usr/share/gnomebackground/gnomebackground.conf ~/.config/gnomebackground
 systemctl --user daemon-reload
 systemctl --user enable --now gnomebackground.service
 ```
-
-The package has not yet been published to the AUR. When updating the pinned
-commits or package metadata, update the checksums and regenerate the AUR
-metadata with `makepkg --printsrcinfo > .SRCINFO` in `packaging/arch`.
 
 ## Configuration
 
@@ -157,8 +210,8 @@ rm ~/.config/systemd/user/gnomebackground.service
 systemctl --user daemon-reload
 ```
 
-For an Arch package installation, remove the installed packages with pacman
-instead.
+For a distribution package installation, remove the installed packages with
+the distribution's package manager instead.
 
 The configuration and any remaining slideshow and state files are not removed
 automatically.
@@ -171,7 +224,9 @@ uv run ruff format --check .
 uv run pytest
 ```
 
-Pushes run these checks in an Arch Linux container on GitHub Actions.
+Pushes run these checks with Python 3.13 and 3.14 in an Arch Linux container on
+GitHub Actions. The checkout defaults to Python 3.14; use `uv run --python
+3.13 pytest` to test with Python 3.13.
 
 For branch coverage and an HTML report at `htmlcov/index.html`:
 

@@ -1,0 +1,10 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: gnomebackground-suite
+Source: https://github.com/ccdale/gnomebackground
+
+Files: *
+Copyright: The gnomebackground contributors
+License: GPL-3+
+ This software is licensed under the GNU General Public License, version 3
+ or any later version. On Debian systems, the full license text is available
+ at /usr/share/common-licenses/GPL-3.

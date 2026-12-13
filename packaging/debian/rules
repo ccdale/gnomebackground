@@ -1,0 +1,40 @@
+#!/usr/bin/make -f
+
+export DEB_PYTHON_INSTALL_LAYOUT = deb
+
+%:
+	dh $@ --with python3
+
+override_dh_auto_build:
+	set -e; for project in watcher picker aspect; do \
+		(cd $$project && python3 -m build --wheel --no-isolation); \
+	done
+
+override_dh_auto_test:
+	set -e; for project in watcher picker aspect; do \
+		(cd $$project && PYTHONPATH="$$PWD/src" GDK_BACKEND=x11 GSK_RENDERER=cairo \
+			xvfb-run -a dbus-run-session -- python3 -m pytest -q \
+			--ignore=tests/test_install.py); \
+	done
+
+override_dh_auto_install:
+	cd watcher && python3 -m installer --destdir="$(CURDIR)/debian/gnomebackground" dist/*.whl
+	cd picker && python3 -m installer --destdir="$(CURDIR)/debian/gnomebackground-picker" dist/*.whl
+	cd aspect && python3 -m installer --destdir="$(CURDIR)/debian/gnomebackground-aspect" dist/*.whl
+	install -Dm644 watcher/configs/gnomebackground debian/gnomebackground/usr/share/gnomebackground/gnomebackground.conf
+	install -d debian/gnomebackground/usr/lib/systemd/user
+	sed -e '/^WorkingDirectory=@WORKDIR@$$/d' -e 's|^ExecStart=@UV@.*$$|ExecStart=/usr/bin/gnomebackground|' \
+		watcher/configs/gnomebackground.service > debian/gnomebackground/usr/lib/systemd/user/gnomebackground.service
+	grep -Fxq 'ExecStart=/usr/bin/gnomebackground' debian/gnomebackground/usr/lib/systemd/user/gnomebackground.service
+	! grep -q '^WorkingDirectory=' debian/gnomebackground/usr/lib/systemd/user/gnomebackground.service
+	install -d debian/gnomebackground-picker/usr/share/applications debian/gnomebackground-aspect/usr/share/applications
+	sed 's|^Exec=@EXEC@$$|Exec=/usr/bin/gnomebackground-picker|' picker/data/io.github.ccdale.GnomebackgroundPicker.desktop.in \
+		> debian/gnomebackground-picker/usr/share/applications/io.github.ccdale.GnomebackgroundPicker.desktop
+	sed 's|^Exec=@EXEC@$$|Exec=/usr/bin/gnomebackground-aspect|' aspect/data/io.github.ccdale.GnomebackgroundAspect.desktop.in \
+		> debian/gnomebackground-aspect/usr/share/applications/io.github.ccdale.GnomebackgroundAspect.desktop
+	grep -Fxq 'Exec=/usr/bin/gnomebackground-picker' debian/gnomebackground-picker/usr/share/applications/io.github.ccdale.GnomebackgroundPicker.desktop
+	grep -Fxq 'Exec=/usr/bin/gnomebackground-aspect' debian/gnomebackground-aspect/usr/share/applications/io.github.ccdale.GnomebackgroundAspect.desktop
+	desktop-file-validate debian/gnomebackground-picker/usr/share/applications/*.desktop debian/gnomebackground-aspect/usr/share/applications/*.desktop
+
+override_dh_installsystemduser:
+	dh_installsystemduser --no-enable

@@ -1,0 +1,72 @@
+Source: gnomebackground-suite
+Section: gnome
+Priority: optional
+Maintainer: gnomebackground contributors <noreply@github.com>
+Build-Depends:
+ debhelper-compat (= 13),
+ dh-python,
+ python3-all (>= 3.13),
+ python3-build,
+ python3-hatchling,
+ python3-installer,
+ python3-pytest,
+ python3-watchdog (>= 6.0),
+ python3-gi (>= 3.50),
+ python3-gi-cairo,
+ gir1.2-gtk-4.0,
+ gir1.2-graphene-1.0,
+ desktop-file-utils,
+ xvfb,
+ xauth,
+ dbus,
+ dbus-daemon,
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+Homepage: https://github.com/ccdale/gnomebackground
+
+Package: gnomebackground
+Architecture: all
+Depends:
+ ${misc:Depends},
+ ${python3:Depends},
+ python3 (>= 3.13),
+ python3-watchdog (>= 6.0),
+ libglib2.0-bin,
+ gsettings-desktop-schemas,
+ systemd,
+Description: Keep a GNOME wallpaper slideshow in sync with a directory
+ Watches a directory recursively and updates a GNOME wallpaper slideshow.
+
+Package: gnomebackground-picker
+Architecture: all
+Depends:
+ ${misc:Depends},
+ ${python3:Depends},
+ python3 (>= 3.13),
+ python3-gi (>= 3.50),
+ gir1.2-gtk-4.0,
+Description: Choose pictures for a GNOME wallpaper slideshow
+ Browse pictures and copy or move selected files into a slideshow directory.
+
+Package: gnomebackground-aspect
+Architecture: all
+Depends:
+ ${misc:Depends},
+ ${python3:Depends},
+ python3 (>= 3.13),
+ python3-gi (>= 3.50),
+ python3-gi-cairo,
+ gir1.2-gtk-4.0 (>= 4.10),
+ gir1.2-graphene-1.0,
+Description: Crop pictures to the wallpaper aspect ratio
+ Find and crop pictures that do not match the target aspect ratio.
+
+Package: gnomebackground-suite
+Architecture: all
+Depends:
+ ${misc:Depends},
+ gnomebackground (= ${binary:Version}),
+ gnomebackground-picker (= ${binary:Version}),
+ gnomebackground-aspect (= ${binary:Version}),
+Description: Complete GNOME wallpaper slideshow suite
+ Installs the slideshow watcher and both graphical companion applications.
