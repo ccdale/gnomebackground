@@ -3,18 +3,39 @@ import os
 import queue
 import stat
 import time
+from datetime import datetime
 from pathlib import Path
 
 from watchdog.events import FileSystemEvent, FileSystemEventHandler
 from watchdog.observers import Observer
 
-from gnomebackground.config import Config
+from gnomebackground.config import Config, Schedule
 from gnomebackground.wallpaper import Wallpaper
 
 LOG = logging.getLogger(__name__)
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp"}
 RESCAN_SECONDS = 60
 DEBOUNCE_SECONDS = 0.5
+
+
+def active_schedule(schedules: tuple[Schedule, ...], now: datetime) -> Schedule | None:
+    if not schedules:
+        return None
+    current = now.time()
+    return max(reversed(schedules), key=lambda schedule: (
+        schedule.start <= current, schedule.start
+    ))
+
+
+def seconds_until_next_schedule(schedules: tuple[Schedule, ...], now: datetime) -> float:
+    if len(schedules) < 2:
+        return RESCAN_SECONDS
+    current = now.hour * 3600 + now.minute * 60 + now.second + now.microsecond / 1_000_000
+    return min(
+        (schedule.start.hour * 3600 + schedule.start.minute * 60 - current) % 86400
+        or 86400
+        for schedule in schedules
+    )
 
 
 def scan(directory: Path) -> list[Path]:
@@ -81,16 +102,25 @@ def start_observer(directory: Path, changes: queue.Queue[bool]) -> Observer:
 
 def run(config: Config, wallpaper: Wallpaper) -> None:
     changes: queue.Queue[bool] = queue.Queue()
-    observer = start_observer(config.directory, changes)
+    active = active_schedule(config.schedules, datetime.now())
+    directory = active.directory if active is not None else config.directory
+    observer = start_observer(directory, changes)
     deadline = time.monotonic() + RESCAN_SECONDS
     try:
-        wallpaper.update(scan(config.directory), config.hold_seconds, config.transition_seconds)
-        LOG.info("Watching %s recursively", config.directory)
+        wallpaper.update(scan(directory), config.hold_seconds, config.transition_seconds)
+        LOG.info("Watching %s recursively", directory)
         while True:
             force = False
             event_received = False
             try:
-                force = changes.get(timeout=max(0, deadline - time.monotonic()))
+                now = datetime.now()
+                timeout = min(
+                    max(0, deadline - time.monotonic()),
+                    seconds_until_next_schedule(config.schedules, now),
+                )
+                if active_schedule(config.schedules, now) != active:
+                    timeout = 0
+                force = changes.get(timeout=timeout)
                 event_received = True
                 settle_deadline = time.monotonic() + 2
                 while time.monotonic() < settle_deadline:
@@ -108,13 +138,22 @@ def run(config: Config, wallpaper: Wallpaper) -> None:
             # events lost to an inotify overflow are recovered by the next scan.
             observer.stop()
             observer.join()
-            observer = start_observer(config.directory, changes)
-            images = scan(config.directory)
+            next_active = active_schedule(config.schedules, datetime.now())
+            next_directory = next_active.directory if next_active is not None else config.directory
+            switched = next_active != active
+            if next_directory != directory:
+                changes = queue.Queue()
+            observer = start_observer(next_directory, changes)
+            if switched:
+                LOG.info("Schedule changed; watching %s recursively", next_directory)
+            active = next_active
+            directory = next_directory
+            images = scan(directory)
             wallpaper.update(
                 images,
                 config.hold_seconds,
                 config.transition_seconds,
-                force=force,
+                force=force or switched,
             )
             if event_received:
                 LOG.info("Directory change processed; %d image(s) found", len(images))

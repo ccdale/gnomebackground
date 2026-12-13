@@ -53,6 +53,35 @@ actual image support depends on GNOME's installed image loaders. Subdirectories
 are included, but directory symlinks are not traversed. A missing or empty
 directory is treated as empty.
 
+### Scheduled directories
+
+Add a named section for each daily schedule:
+
+```ini
+[schedule morning]
+start = 9:00
+directory = ~/Pictures/morning
+
+[schedule evening]
+start = 1800
+directory = ~/Pictures/evening
+```
+
+Start times use local 24-hour time, with three or four digits and an optional
+colon (for example `900`, `0900`, `9:00` or `09:00`). Each schedule runs
+until the next start, including across midnight. If starts are equal, the last
+section in the file wins. One schedule runs continuously; with no schedules,
+the `[slideshow]` directory is used. The slideshow settings and directory
+rules above apply to every scheduled directory. All directories must be safe
+to watch, including those not currently active.
+
+At a switch, the watcher replaces the slideshow using pictures from the new
+directory and watches it for changes. A missing or empty active directory
+restores the previous background as usual; it does not fall back to another
+schedule. Only the active directory is watched. The local clock is checked
+at least on each periodic rescan, including after daylight-saving time changes.
+GNOME controls the visual transition when the slideshow changes.
+
 ## Operation
 
 The canonical slideshow is
@@ -77,8 +106,8 @@ journalctl --user -u gnomebackground.service -f
 ```
 
 Stopping the service leaves the current background and slideshow in place.
-To restore the previous backgrounds, empty or temporarily move the watched
-directory while the service is running, then stop it. To remove the service:
+To restore the previous backgrounds, empty or temporarily move the active
+watched directory while the service is running, then stop it. To remove the service:
 
 ```sh
 systemctl --user disable --now gnomebackground.service

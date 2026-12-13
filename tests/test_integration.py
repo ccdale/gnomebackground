@@ -6,6 +6,8 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import pytest
+
 
 def wait_for(predicate, process: subprocess.Popen, timeout: float = 10) -> None:
     deadline = time.monotonic() + timeout
@@ -18,7 +20,8 @@ def wait_for(predicate, process: subprocess.Popen, timeout: float = 10) -> None:
     raise AssertionError("Timed out waiting for the watcher")
 
 
-def test_real_watcher_updates_and_restores_backgrounds(tmp_path: Path) -> None:
+@pytest.mark.parametrize("scheduled", [False, True])
+def test_real_watcher_updates_and_restores_backgrounds(tmp_path: Path, scheduled: bool) -> None:
     home = tmp_path / "home"
     pictures = home / "pictures"
     nested = pictures / "nested"
@@ -27,9 +30,11 @@ def test_real_watcher_updates_and_restores_backgrounds(tmp_path: Path) -> None:
     image.touch()
     config = home / ".config/gnomebackground"
     config.parent.mkdir()
-    config.write_text(
-        f"[slideshow]\ndirectory = {pictures}\nhold_seconds = 10\ntransition_seconds = 0\n"
-    )
+    default = home / "unused" if scheduled else pictures
+    content = f"[slideshow]\ndirectory = {default}\nhold_seconds = 10\ntransition_seconds = 0\n"
+    if scheduled:
+        content += f"[schedule only]\nstart = 2359\ndirectory = {pictures}\n"
+    config.write_text(content)
     settings = tmp_path / "settings.json"
     settings.write_text(json.dumps({"picture-uri": "old-light", "picture-uri-dark": "old-dark"}))
     bin_dir = tmp_path / "bin"
