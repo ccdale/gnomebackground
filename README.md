@@ -32,15 +32,14 @@ systemctl --user status gnomebackground.service
 ### Arch Linux / Manjaro
 
 The [Arch PKGBUILD](packaging/arch/PKGBUILD) builds separate watcher, picker,
-and aspect packages plus a `gnomebackground-suite` metapackage. It currently
-uses pinned commits from the three repositories, since there are no release
-tags yet. These pinned snapshots still require Python 3.14. From this checkout,
+and aspect packages plus a `gnomebackground-suite` metapackage. It uses pinned
+version 1.0 source commits from the three repositories. From this checkout,
 with `base-devel` installed:
 
 ```sh
 cd packaging/arch
 makepkg -s
-sudo pacman -U gnomebackground{,-picker,-aspect,-suite}-0.1.0-1-any.pkg.tar.zst
+sudo pacman -U gnomebackground{,-picker,-aspect,-suite}-1.0-1-any.pkg.tar.zst
 ```
 
 The package has not yet been published to the AUR. When updating the pinned
@@ -136,9 +135,8 @@ reprepro -b REPOSITORY includedsc trixie PATH-TO-PACKAGES/*.dsc
 reprepro -b REPOSITORY check trixie
 ```
 
-The Arch `.SRCINFO` describes the existing pinned, published commits; update
-the pins and checksums to the intended pushed release commits and regenerate
-`.SRCINFO` before an AUR submission.
+The Arch `.SRCINFO` describes the pinned, published commits; update the pins
+and checksums for future releases and regenerate `.SRCINFO`.
 
 #### GNOME session testing
 
