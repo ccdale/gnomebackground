@@ -1,6 +1,6 @@
 [project]
 name = "gnomebackground"
-version = "0.1.0"
+version = "1.0"
 description = "Keep a GNOME wallpaper slideshow in sync with a directory"
 readme = "README.md"
 requires-python = ">=3.13"

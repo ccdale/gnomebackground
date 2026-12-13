@@ -60,7 +60,7 @@ repositories alongside this checkout (or pass `--picker` and `--aspect` to
 the snapshot script). All three project versions must match. The snapshot
 contains tracked and non-ignored untracked source files from the **working
 trees**, including uncommitted changes; it is not a pinned release archive.
-The following examples use version 0.1.0; update the version in the paths and
+The following examples use version 1.0; update the version in the paths and
 packaging metadata together for later releases. Use fresh output directories:
 the snapshot script refuses to overwrite an existing archive.
 
@@ -69,14 +69,14 @@ On Debian 13, with the three repositories checked out:
 ```sh
 sudo apt install build-essential devscripts equivs
 mkdir -p ../gnomebackground-deb-build
-python3 packaging/snapshot.py ../gnomebackground-deb-build/gnomebackground-suite_0.1.0.orig.tar.gz
-tar -xzf ../gnomebackground-deb-build/gnomebackground-suite_0.1.0.orig.tar.gz -C ../gnomebackground-deb-build
-cp -a packaging/debian ../gnomebackground-deb-build/gnomebackground-suite-0.1.0/debian
+python3 packaging/snapshot.py ../gnomebackground-deb-build/gnomebackground-suite_1.0.orig.tar.gz
+tar -xzf ../gnomebackground-deb-build/gnomebackground-suite_1.0.orig.tar.gz -C ../gnomebackground-deb-build
+cp -a packaging/debian ../gnomebackground-deb-build/gnomebackground-suite-1.0/debian
 cd ../gnomebackground-deb-build
-sudo mk-build-deps -i -r -t 'apt-get -y --no-install-recommends' gnomebackground-suite-0.1.0/debian/control
-cd gnomebackground-suite-0.1.0
+sudo mk-build-deps -i -r -t 'apt-get -y --no-install-recommends' gnomebackground-suite-1.0/debian/control
+cd gnomebackground-suite-1.0
 dpkg-buildpackage -us -uc
-sudo apt install ../gnomebackground{,-picker,-aspect,-suite}_0.1.0-1_all.deb
+sudo apt install ../gnomebackground{,-picker,-aspect,-suite}_1.0-1_all.deb
 ```
 
 On Fedora 44:
@@ -85,9 +85,9 @@ On Fedora 44:
 sudo dnf install rpm-build dnf5-plugins
 sudo dnf builddep packaging/fedora/gnomebackground.spec
 mkdir -p ~/rpmbuild/SOURCES
-python3 packaging/snapshot.py ~/rpmbuild/SOURCES/gnomebackground-suite-0.1.0.tar.gz
+python3 packaging/snapshot.py ~/rpmbuild/SOURCES/gnomebackground-suite-1.0.tar.gz
 rpmbuild -ba packaging/fedora/gnomebackground.spec
-sudo dnf install ~/rpmbuild/RPMS/noarch/gnomebackground{,-picker,-aspect,-suite}-0.1.0-1.*.noarch.rpm
+sudo dnf install ~/rpmbuild/RPMS/noarch/gnomebackground{,-picker,-aspect,-suite}-1.0-1.*.noarch.rpm
 ```
 
 Builds run the application tests under Xvfb and validate desktop entries.
@@ -105,16 +105,16 @@ its inputs. Push the chosen commits before publishing, and use matching project
 versions:
 
 ```sh
-python3 packaging/snapshot.py gnomebackground-suite-0.1.0.tar.gz \
+python3 packaging/snapshot.py gnomebackground-suite-1.0.tar.gz \
   --watcher-revision "$(git rev-parse HEAD)" \
   --picker-revision "$(git -C ../gnomebackground-picker rev-parse HEAD)" \
   --aspect-revision "$(git -C ../gnome-background-aspect rev-parse HEAD)"
-sha256sum gnomebackground-suite-0.1.0.tar.gz
+sha256sum gnomebackground-suite-1.0.tar.gz
 ```
 
 For Debian, use this archive as
-`gnomebackground-suite_0.1.0.orig.tar.gz` in the build instructions above.
-For Fedora, use it as `~/rpmbuild/SOURCES/gnomebackground-suite-0.1.0.tar.gz`.
+`gnomebackground-suite_1.0.orig.tar.gz` in the build instructions above.
+For Fedora, use it as `~/rpmbuild/SOURCES/gnomebackground-suite-1.0.tar.gz`.
 Keep the archive and its checksum with the release. A Fedora COPR project can
 build the source RPM produced by `rpmbuild -ba` with `copr-cli build
 OWNER/PROJECT PATH-TO-SOURCE-RPM`; configuring a COPR account and submitting

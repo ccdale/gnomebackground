@@ -1,5 +1,5 @@
 Name:           gnomebackground
-Version:        0.1.0
+Version:        1.0
 Release:        1%{?dist}
 Summary:        Keep a GNOME wallpaper slideshow in sync with a directory
 License:        GPL-3.0-or-later
@@ -121,5 +121,8 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
 %files suite
 
 %changelog
+* Sun Dec 13 2026 ccdale <chris.charles.allison+git@gmail.com> - 1.0-1
+- Release version 1.0.
+
 * Sun Dec 13 2026 ccdale <chris.charles.allison+git@gmail.com> - 0.1.0-1
 - Initial local packaging of the wallpaper suite.
