@@ -6,14 +6,19 @@ import pytest
 
 # PROJECT_ROOT = Path(__file__).resolve().parents[1]
 # sys.path.insert(0, str(PROJECT_ROOT / "src"))
-from gnomebackground.xml import generate_gnome_slideshow_xml, list_picture_files_from_slideshow
+from gnomebackground.xml import (
+    generate_gnome_slideshow_xml,
+    list_picture_files_from_slideshow,
+)
 
 
 def test_generates_gnome_slides_with_loop_and_escaped_paths() -> None:
     images = [Path("/pictures/a & b.jpg"), Path("/pictures/c.png")]
     root = ET.fromstring(generate_gnome_slideshow_xml(images, 60, 2))
     assert root.tag == "background"
-    assert [s.findtext("file") for s in root.findall("static")] == list(map(str, images))
+    assert [s.findtext("file") for s in root.findall("static")] == list(
+        map(str, images)
+    )
     assert [s.findtext("duration") for s in root.findall("static")] == ["60", "60"]
     fades = root.findall("transition")
     assert [f.findtext("duration") for f in fades] == ["2", "2"]

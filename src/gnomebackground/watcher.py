@@ -22,15 +22,20 @@ def active_schedule(schedules: tuple[Schedule, ...], now: datetime) -> Schedule 
     if not schedules:
         return None
     current = now.time()
-    return max(reversed(schedules), key=lambda schedule: (
-        schedule.start <= current, schedule.start
-    ))
+    return max(
+        reversed(schedules),
+        key=lambda schedule: (schedule.start <= current, schedule.start),
+    )
 
 
-def seconds_until_next_schedule(schedules: tuple[Schedule, ...], now: datetime) -> float:
+def seconds_until_next_schedule(
+    schedules: tuple[Schedule, ...], now: datetime
+) -> float:
     if len(schedules) < 2:
         return RESCAN_SECONDS
-    current = now.hour * 3600 + now.minute * 60 + now.second + now.microsecond / 1_000_000
+    current = (
+        now.hour * 3600 + now.minute * 60 + now.second + now.microsecond / 1_000_000
+    )
     return min(
         (schedule.start.hour * 3600 + schedule.start.minute * 60 - current) % 86400
         or 86400
@@ -69,14 +74,24 @@ class Changes(FileSystemEventHandler):
         self.changes = changes
 
     def on_any_event(self, event: FileSystemEvent) -> None:
-        if event.event_type not in {"created", "deleted", "moved", "modified", "closed"}:
+        if event.event_type not in {
+            "created",
+            "deleted",
+            "moved",
+            "modified",
+            "closed",
+        }:
             return
         paths = (event.src_path, getattr(event, "dest_path", ""))
         for name in paths:
             if not name:
                 continue
             path = Path(os.fsdecode(name))
-            if path == self.directory or self.directory in path.parents or path in self.directory.parents:
+            if (
+                path == self.directory
+                or self.directory in path.parents
+                or path in self.directory.parents
+            ):
                 self.changes.put(
                     event.event_type == "closed"
                     and not event.is_directory
@@ -107,7 +122,9 @@ def run(config: Config, wallpaper: Wallpaper) -> None:
     observer = start_observer(directory, changes)
     deadline = time.monotonic() + RESCAN_SECONDS
     try:
-        wallpaper.update(scan(directory), config.hold_seconds, config.transition_seconds)
+        wallpaper.update(
+            scan(directory), config.hold_seconds, config.transition_seconds
+        )
         LOG.info("Watching %s recursively", directory)
         while True:
             force = False
@@ -126,7 +143,9 @@ def run(config: Config, wallpaper: Wallpaper) -> None:
                 while time.monotonic() < settle_deadline:
                     try:
                         closed = changes.get(
-                            timeout=min(DEBOUNCE_SECONDS, settle_deadline - time.monotonic())
+                            timeout=min(
+                                DEBOUNCE_SECONDS, settle_deadline - time.monotonic()
+                            )
                         )
                         force = force or closed
                     except queue.Empty:
@@ -139,7 +158,9 @@ def run(config: Config, wallpaper: Wallpaper) -> None:
             observer.stop()
             observer.join()
             next_active = active_schedule(config.schedules, datetime.now())
-            next_directory = next_active.directory if next_active is not None else config.directory
+            next_directory = (
+                next_active.directory if next_active is not None else config.directory
+            )
             switched = next_active != active
             if next_directory != directory:
                 changes = queue.Queue()

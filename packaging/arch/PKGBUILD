@@ -1,0 +1,104 @@
+pkgbase=gnomebackground-suite
+pkgname=(gnomebackground gnomebackground-picker gnomebackground-aspect gnomebackground-suite)
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='GNOME wallpaper slideshow and picture tools'
+arch=('any')
+url='https://github.com/ccdale/gnomebackground'
+license=('GPL-3.0-or-later')
+makedepends=('python-build' 'python-installer' 'python-hatchling')
+checkdepends=('python-pytest' 'python-watchdog' 'python-gobject' 'python-cairo' 'gtk4' 'desktop-file-utils')
+
+_watcher_rev=8127309f62e5c5c813114747ad76981ef9a5a907
+_picker_rev=5f00168a8d9ed2ad0a3cf760f27b448126ff2f7b
+_aspect_rev=bbafd240776440554fa7593b879e291431c18263
+source=(
+  "gnomebackground-${_watcher_rev}.tar.gz::https://codeload.github.com/ccdale/gnomebackground/tar.gz/${_watcher_rev}"
+  "gnomebackground-picker-${_picker_rev}.tar.gz::https://codeload.github.com/ccdale/gnomebackground-picker/tar.gz/${_picker_rev}"
+  "gnomebackground-aspect-${_aspect_rev}.tar.gz::https://codeload.github.com/ccdale/gnome-background-aspect/tar.gz/${_aspect_rev}"
+)
+sha256sums=(
+  'e8734b0f784e14df59862a1d7668b0ad012b048e5485e4f9fdd2b53680e39f48'
+  '96c2fac6211034f47cefa0df8e8bd27e03040f05e8b59cd3399f4ab12d3689c6'
+  '381197657b98d49d068e1c62258fe6a01e5ded4cbe8236626d84ec326ff1e749'
+)
+
+prepare() {
+  sed -e '/^WorkingDirectory=@WORKDIR@$/d' \
+      -e 's|^ExecStart=@UV@.*$|ExecStart=/usr/bin/gnomebackground|' \
+    "gnomebackground-${_watcher_rev}/configs/gnomebackground.service" \
+    > gnomebackground.service
+  sed 's|^Exec=@EXEC@$|Exec=/usr/bin/gnomebackground-picker|' \
+    "gnomebackground-picker-${_picker_rev}/data/io.github.ccdale.GnomebackgroundPicker.desktop.in" \
+    > io.github.ccdale.GnomebackgroundPicker.desktop
+  sed 's|^Exec=@EXEC@$|Exec=/usr/bin/gnomebackground-aspect|' \
+    "gnome-background-aspect-${_aspect_rev}/data/io.github.ccdale.GnomebackgroundAspect.desktop.in" \
+    > io.github.ccdale.GnomebackgroundAspect.desktop
+  if ! grep -Fxq 'ExecStart=/usr/bin/gnomebackground' gnomebackground.service ||
+     grep -q '^WorkingDirectory=' gnomebackground.service ||
+     ! grep -Fxq 'Exec=/usr/bin/gnomebackground-picker' io.github.ccdale.GnomebackgroundPicker.desktop ||
+     ! grep -Fxq 'Exec=/usr/bin/gnomebackground-aspect' io.github.ccdale.GnomebackgroundAspect.desktop; then
+    echo 'Failed to adapt the upstream service or desktop entries' >&2
+    return 1
+  fi
+}
+
+build() {
+  local project
+  for project in "gnomebackground-${_watcher_rev}" \
+                 "gnomebackground-picker-${_picker_rev}" \
+                 "gnome-background-aspect-${_aspect_rev}"; do
+    (cd "$project" && python -m build --wheel --no-isolation)
+  done
+}
+
+check() {
+  local project
+  for project in "gnomebackground-${_watcher_rev}" \
+                 "gnomebackground-picker-${_picker_rev}" \
+                 "gnome-background-aspect-${_aspect_rev}"; do
+    (
+      cd "$project"
+      env -u DISPLAY -u WAYLAND_DISPLAY PYTHONPATH="$PWD/src" \
+        python -m pytest -q --ignore=tests/test_install.py --ignore=tests/test_desktop.py
+    )
+  done
+  desktop-file-validate io.github.ccdale.GnomebackgroundPicker.desktop \
+    io.github.ccdale.GnomebackgroundAspect.desktop
+}
+
+package_gnomebackground() {
+  pkgdesc='Keep a GNOME wallpaper slideshow in sync with a directory'
+  depends=('python>=3.14' 'python-watchdog>=6.0' 'glib2' 'gsettings-desktop-schemas' 'systemd')
+  cd "gnomebackground-${_watcher_rev}"
+  python -m installer --destdir="$pkgdir" dist/*.whl
+  install -Dm644 configs/gnomebackground "$pkgdir/usr/share/gnomebackground/gnomebackground.conf"
+  install -Dm644 "$srcdir/gnomebackground.service" "$pkgdir/usr/lib/systemd/user/gnomebackground.service"
+}
+
+package_gnomebackground-picker() {
+  pkgdesc='Choose pictures for a GNOME wallpaper slideshow'
+  url='https://github.com/ccdale/gnomebackground-picker'
+  depends=('python>=3.14' 'python-gobject>=3.50' 'gtk4')
+  cd "gnomebackground-picker-${_picker_rev}"
+  python -m installer --destdir="$pkgdir" dist/*.whl
+  install -Dm644 "$srcdir/io.github.ccdale.GnomebackgroundPicker.desktop" \
+    "$pkgdir/usr/share/applications/io.github.ccdale.GnomebackgroundPicker.desktop"
+}
+
+package_gnomebackground-aspect() {
+  pkgdesc='Crop pictures to the wallpaper aspect ratio for a GNOME slideshow'
+  url='https://github.com/ccdale/gnome-background-aspect'
+  depends=('python>=3.14' 'python-gobject>=3.50' 'python-cairo' 'gtk4>=4.10')
+  cd "gnome-background-aspect-${_aspect_rev}"
+  python -m installer --destdir="$pkgdir" dist/*.whl
+  install -Dm644 "$srcdir/io.github.ccdale.GnomebackgroundAspect.desktop" \
+    "$pkgdir/usr/share/applications/io.github.ccdale.GnomebackgroundAspect.desktop"
+}
+
+package_gnomebackground-suite() {
+  pkgdesc='Complete GNOME wallpaper slideshow suite'
+  depends=("gnomebackground=${pkgver}-${pkgrel}" "gnomebackground-picker=${pkgver}-${pkgrel}"
+           "gnomebackground-aspect=${pkgver}-${pkgrel}")
+  install -dm755 "$pkgdir"
+}

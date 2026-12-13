@@ -125,7 +125,9 @@ class Wallpaper:
 
         xml = generate_gnome_slideshow_xml(images, hold, transition)
         digest = hashlib.sha256(xml.encode("utf-8")).hexdigest()
-        unchanged = self.output.exists() and self.output.read_text(encoding="utf-8") == xml
+        unchanged = (
+            self.output.exists() and self.output.read_text(encoding="utf-8") == xml
+        )
         current = {key: self.settings.get(key) for key in KEYS}
         missing_active = state is not None and any(
             uri in state["owned"]

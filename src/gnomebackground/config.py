@@ -55,7 +55,10 @@ def load_config(path: Path) -> Config:
             if not name.removeprefix("schedule").strip():
                 raise ValueError("Schedule sections must have a name")
             schedule = parser[name]
-            schedules.append(Schedule(
-                parse_start(schedule["start"]), parse_directory(schedule["directory"])
-            ))
+            schedules.append(
+                Schedule(
+                    parse_start(schedule["start"]),
+                    parse_directory(schedule["directory"]),
+                )
+            )
     return Config(directory, hold, transition, tuple(schedules))

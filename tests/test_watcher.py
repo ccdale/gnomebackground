@@ -69,11 +69,16 @@ def test_schedule_selection_wraps_and_last_duplicate_wins() -> None:
     assert active_schedule(schedules, datetime(2026, 1, 1, 8, 59)) == evening
     assert active_schedule(schedules, datetime(2026, 1, 1, 9)) == replacement
     assert active_schedule(schedules, datetime(2026, 1, 1, 18)) == evening
-    assert seconds_until_next_schedule(schedules, datetime(2026, 1, 1, 8, 59, 59, 500000)) == 0.5
+    assert (
+        seconds_until_next_schedule(schedules, datetime(2026, 1, 1, 8, 59, 59, 500000))
+        == 0.5
+    )
     assert seconds_until_next_schedule(schedules, datetime(2026, 1, 1, 18)) == 15 * 3600
 
 
-def test_run_switches_watches_and_updates_wallpaper_on_clock_changes(tmp_path: Path, monkeypatch) -> None:
+def test_run_switches_watches_and_updates_wallpaper_on_clock_changes(
+    tmp_path: Path, monkeypatch
+) -> None:
     import gnomebackground.watcher as watcher
 
     morning = tmp_path / "morning"
@@ -84,9 +89,16 @@ def test_run_switches_watches_and_updates_wallpaper_on_clock_changes(tmp_path: P
     evening_image = evening / "evening.jpg"
     morning_image.touch()
     evening_image.touch()
-    config = Config(tmp_path / "default", 60, 0, (
-        Schedule(time(6), morning), Schedule(time(10), evening), Schedule(time(11), evening)
-    ))
+    config = Config(
+        tmp_path / "default",
+        60,
+        0,
+        (
+            Schedule(time(6), morning),
+            Schedule(time(10), evening),
+            Schedule(time(11), evening),
+        ),
+    )
 
     class Settings:
         values = {"picture-uri": "old-light", "picture-uri-dark": "old-dark"}
@@ -177,6 +189,11 @@ def test_run_switches_watches_and_updates_wallpaper_on_clock_changes(tmp_path: P
     assert updates[5][1] == {"picture-uri": "manual", "picture-uri-dark": "old-dark"}
     assert not wallpaper.output.exists()
     assert [observer.directory for observer in observers] == [
-        morning, evening, evening, evening, morning, evening
+        morning,
+        evening,
+        evening,
+        evening,
+        morning,
+        evening,
     ]
     assert all(observer.stopped for observer in observers)

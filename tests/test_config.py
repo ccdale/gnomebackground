@@ -20,10 +20,17 @@ def test_loads_configuration(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     ("directory", "hold", "transition"),
-    [("relative", "60", "0"), ("/tmp", "0", "0"), ("/tmp", "nan", "0"),
-     ("/tmp", "60", "-1"), ("/tmp", "60", "inf")],
+    [
+        ("relative", "60", "0"),
+        ("/tmp", "0", "0"),
+        ("/tmp", "nan", "0"),
+        ("/tmp", "60", "-1"),
+        ("/tmp", "60", "inf"),
+    ],
 )
-def test_rejects_invalid_values(tmp_path: Path, directory: str, hold: str, transition: str) -> None:
+def test_rejects_invalid_values(
+    tmp_path: Path, directory: str, hold: str, transition: str
+) -> None:
     path = tmp_path / "config"
     path.write_text(
         f"[slideshow]\ndirectory = {directory}\n"
@@ -58,7 +65,9 @@ def test_loads_duplicate_start_times_in_file_order(tmp_path: Path) -> None:
     )
 
 
-@pytest.mark.parametrize("start", ["", "90", "00900", "9:0", "090:0", "24:00", "12:60", "-100"])
+@pytest.mark.parametrize(
+    "start", ["", "90", "00900", "9:0", "090:0", "24:00", "12:60", "-100"]
+)
 def test_rejects_invalid_schedule_starts(tmp_path: Path, start: str) -> None:
     path = tmp_path / "config"
     path.write_text(

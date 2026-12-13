@@ -1,0 +1,51 @@
+pkgbase = gnomebackground-suite
+	pkgdesc = GNOME wallpaper slideshow and picture tools
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://github.com/ccdale/gnomebackground
+	arch = any
+	license = GPL-3.0-or-later
+	checkdepends = python-pytest
+	checkdepends = python-watchdog
+	checkdepends = python-gobject
+	checkdepends = python-cairo
+	checkdepends = gtk4
+	checkdepends = desktop-file-utils
+	makedepends = python-build
+	makedepends = python-installer
+	makedepends = python-hatchling
+	source = gnomebackground-8127309f62e5c5c813114747ad76981ef9a5a907.tar.gz::https://codeload.github.com/ccdale/gnomebackground/tar.gz/8127309f62e5c5c813114747ad76981ef9a5a907
+	source = gnomebackground-picker-5f00168a8d9ed2ad0a3cf760f27b448126ff2f7b.tar.gz::https://codeload.github.com/ccdale/gnomebackground-picker/tar.gz/5f00168a8d9ed2ad0a3cf760f27b448126ff2f7b
+	source = gnomebackground-aspect-bbafd240776440554fa7593b879e291431c18263.tar.gz::https://codeload.github.com/ccdale/gnome-background-aspect/tar.gz/bbafd240776440554fa7593b879e291431c18263
+	sha256sums = e8734b0f784e14df59862a1d7668b0ad012b048e5485e4f9fdd2b53680e39f48
+	sha256sums = 96c2fac6211034f47cefa0df8e8bd27e03040f05e8b59cd3399f4ab12d3689c6
+	sha256sums = 381197657b98d49d068e1c62258fe6a01e5ded4cbe8236626d84ec326ff1e749
+
+pkgname = gnomebackground
+	pkgdesc = Keep a GNOME wallpaper slideshow in sync with a directory
+	depends = python>=3.14
+	depends = python-watchdog>=6.0
+	depends = glib2
+	depends = gsettings-desktop-schemas
+	depends = systemd
+
+pkgname = gnomebackground-picker
+	pkgdesc = Choose pictures for a GNOME wallpaper slideshow
+	url = https://github.com/ccdale/gnomebackground-picker
+	depends = python>=3.14
+	depends = python-gobject>=3.50
+	depends = gtk4
+
+pkgname = gnomebackground-aspect
+	pkgdesc = Crop pictures to the wallpaper aspect ratio for a GNOME slideshow
+	url = https://github.com/ccdale/gnome-background-aspect
+	depends = python>=3.14
+	depends = python-gobject>=3.50
+	depends = python-cairo
+	depends = gtk4>=4.10
+
+pkgname = gnomebackground-suite
+	pkgdesc = Complete GNOME wallpaper slideshow suite
+	depends = gnomebackground=0.1.0-1
+	depends = gnomebackground-picker=0.1.0-1
+	depends = gnomebackground-aspect=0.1.0-1

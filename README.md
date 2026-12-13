@@ -7,12 +7,13 @@ removed or renamed. Pictures are shown in sorted path order.
 ## Requirements
 
 - Linux with GNOME, GSettings and a systemd user manager
-- Python 3.14 and [uv](https://docs.astral.sh/uv/)
+- Python 3.14
+- [uv](https://docs.astral.sh/uv/) for checkout installation and development
 - A local filesystem with inotify support
 
 ## Install
 
-From a GNOME graphical session, run:
+For checkout installation, from a GNOME graphical session, run:
 
 ```sh
 bash scripts/install.sh
@@ -27,6 +28,42 @@ with `graphical-session.target`; verify that your desktop starts this target:
 systemctl --user is-active graphical-session.target
 systemctl --user status gnomebackground.service
 ```
+
+### Arch Linux / Manjaro
+
+The [Arch PKGBUILD](packaging/arch/PKGBUILD) builds separate watcher, picker,
+and aspect packages plus a `gnomebackground-suite` metapackage. It currently
+uses pinned commits from the three repositories, since there are no release
+tags yet. From this checkout, with `base-devel` installed:
+
+```sh
+cd packaging/arch
+makepkg -s
+sudo pacman -U gnomebackground{,-picker,-aspect,-suite}-0.1.0-1-any.pkg.tar.zst
+```
+
+The package installs a systemd user unit and desktop entries but does not
+enable the service or change any user's configuration.
+
+If you previously used the checkout installers, your user-local service and
+desktop entries take precedence over the packaged files. Stop and disable the
+old service, then move or remove the user-local
+`~/.config/systemd/user/gnomebackground.service` and the two
+`~/.local/share/applications/io.github.ccdale.Gnomebackground*.desktop` entries
+before enabling the packaged service. Keep your existing configuration.
+
+In a GNOME session, create the configuration if needed and enable the service:
+
+```sh
+mkdir -p ~/.config
+cp -n /usr/share/gnomebackground/gnomebackground.conf ~/.config/gnomebackground
+systemctl --user daemon-reload
+systemctl --user enable --now gnomebackground.service
+```
+
+The package has not yet been published to the AUR. When updating the pinned
+commits or package metadata, update the checksums and regenerate the AUR
+metadata with `makepkg --printsrcinfo > .SRCINFO` in `packaging/arch`.
 
 ## Configuration
 
@@ -111,9 +148,17 @@ watched directory while the service is running, then stop it. To remove the serv
 
 ```sh
 systemctl --user disable --now gnomebackground.service
+```
+
+For a checkout installation, also remove the user-local unit:
+
+```sh
 rm ~/.config/systemd/user/gnomebackground.service
 systemctl --user daemon-reload
 ```
+
+For an Arch package installation, remove the installed packages with pacman
+instead.
 
 The configuration and any remaining slideshow and state files are not removed
 automatically.
@@ -122,8 +167,20 @@ automatically.
 
 ```sh
 uv sync --locked
+uv run ruff format --check .
 uv run pytest
 ```
+
+Pushes run these checks in an Arch Linux container on GitHub Actions.
+
+For branch coverage and an HTML report at `htmlcov/index.html`:
+
+```sh
+uv run pytest --cov --cov-report=term-missing --cov-report=html
+```
+
+Coverage measures the application package, including watcher subprocesses
+started by the integration tests; installer scripts and tests are excluded.
 
 ## License
 

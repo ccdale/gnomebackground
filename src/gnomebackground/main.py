@@ -12,10 +12,15 @@ def main() -> None:
     config = load_config(home / ".config/gnomebackground")
     output = home / ".local/share/gnome-wallpaper-slideshows/gnomebackground.xml"
     state = home / ".local/state/gnomebackground/state.json"
-    directories = (config.directory, *(schedule.directory for schedule in config.schedules))
+    directories = (
+        config.directory,
+        *(schedule.directory for schedule in config.schedules),
+    )
     for directory in directories:
         if directory in output.parents or directory in state.parents:
-            raise ValueError("The watched directory must not contain slideshow or state files")
+            raise ValueError(
+                "The watched directory must not contain slideshow or state files"
+            )
     wallpaper = Wallpaper(
         output,
         state,

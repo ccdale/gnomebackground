@@ -7,7 +7,9 @@ import pytest
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="installer must run as a normal user")
-def test_installer_creates_valid_unit_with_space_in_checkout_path(tmp_path: Path) -> None:
+def test_installer_creates_valid_unit_with_space_in_checkout_path(
+    tmp_path: Path,
+) -> None:
     source = Path(__file__).resolve().parents[1]
     root = tmp_path / "checkout with spaces"
     shutil.copytree(source / "scripts", root / "scripts")

@@ -7,7 +7,10 @@ from gnomebackground.wallpaper import COPY_PREFIX, KEYS, Wallpaper
 
 class Settings:
     def __init__(self) -> None:
-        self.values = {KEYS[0]: "file:///original-light", KEYS[1]: "file:///original-dark"}
+        self.values = {
+            KEYS[0]: "file:///original-light",
+            KEYS[1]: "file:///original-dark",
+        }
         self.fail_key: str | None = None
 
     def get(self, key: str) -> str:
@@ -43,7 +46,10 @@ def test_update_reloads_with_unique_uri_and_restores_originals(setup) -> None:
     assert len(list(output.parent.glob(f"{COPY_PREFIX}*.xml"))) == 1
 
     wallpaper.update([], 60, 0)
-    assert settings.values == {KEYS[0]: "file:///original-light", KEYS[1]: "file:///original-dark"}
+    assert settings.values == {
+        KEYS[0]: "file:///original-light",
+        KEYS[1]: "file:///original-dark",
+    }
     assert not output.exists()
     assert not state.exists()
     assert not list(output.parent.glob(f"{COPY_PREFIX}*.xml"))
@@ -69,7 +75,10 @@ def test_recovers_interrupted_setting_update(setup) -> None:
     wallpaper.update([Path("/a.jpg")], 60, 0)
     assert settings.get(KEYS[0]) == settings.get(KEYS[1])
     wallpaper.update([], 60, 0)
-    assert settings.values == {KEYS[0]: "file:///original-light", KEYS[1]: "file:///original-dark"}
+    assert settings.values == {
+        KEYS[0]: "file:///original-light",
+        KEYS[1]: "file:///original-dark",
+    }
 
 
 def test_recreates_deleted_active_copy(setup) -> None:

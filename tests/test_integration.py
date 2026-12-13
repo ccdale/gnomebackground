@@ -21,7 +21,9 @@ def wait_for(predicate, process: subprocess.Popen, timeout: float = 10) -> None:
 
 
 @pytest.mark.parametrize("scheduled", [False, True])
-def test_real_watcher_updates_and_restores_backgrounds(tmp_path: Path, scheduled: bool) -> None:
+def test_real_watcher_updates_and_restores_backgrounds(
+    tmp_path: Path, scheduled: bool
+) -> None:
     home = tmp_path / "home"
     pictures = home / "pictures"
     nested = pictures / "nested"
@@ -36,7 +38,9 @@ def test_real_watcher_updates_and_restores_backgrounds(tmp_path: Path, scheduled
         content += f"[schedule only]\nstart = 2359\ndirectory = {pictures}\n"
     config.write_text(content)
     settings = tmp_path / "settings.json"
-    settings.write_text(json.dumps({"picture-uri": "old-light", "picture-uri-dark": "old-dark"}))
+    settings.write_text(
+        json.dumps({"picture-uri": "old-light", "picture-uri-dark": "old-dark"})
+    )
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     fake = bin_dir / "gsettings"
@@ -71,13 +75,16 @@ def test_real_watcher_updates_and_restores_backgrounds(tmp_path: Path, scheduled
         text=True,
     )
     try:
+
         def values():
             return json.loads(settings.read_text())
 
         def initial_applied():
             current = values()
-            return output.exists() and current["picture-uri"].startswith("file:") and (
-                current["picture-uri"] == current["picture-uri-dark"]
+            return (
+                output.exists()
+                and current["picture-uri"].startswith("file:")
+                and (current["picture-uri"] == current["picture-uri-dark"])
             )
 
         wait_for(initial_applied, process)
@@ -87,21 +94,28 @@ def test_real_watcher_updates_and_restores_backgrounds(tmp_path: Path, scheduled
         wait_for(lambda: values()["picture-uri"] != first_uri, process)
         root = ET.parse(output).getroot()
         assert [node.findtext("file") for node in root.findall("static")] == [
-            str(image), str(second)
+            str(image),
+            str(second),
         ]
         wait_for(
-            lambda: "Directory change processed; 2 image(s) found" in log_path.read_text(),
+            lambda: (
+                "Directory change processed; 2 image(s) found" in log_path.read_text()
+            ),
             process,
         )
         image.unlink()
         second.unlink()
         wait_for(
-            lambda: values() == {"picture-uri": "old-light", "picture-uri-dark": "old-dark"}
-            and not output.exists(),
+            lambda: (
+                values() == {"picture-uri": "old-light", "picture-uri-dark": "old-dark"}
+                and not output.exists()
+            ),
             process,
         )
         wait_for(
-            lambda: "Directory change processed; 0 image(s) found" in log_path.read_text(),
+            lambda: (
+                "Directory change processed; 0 image(s) found" in log_path.read_text()
+            ),
             process,
         )
     finally:
